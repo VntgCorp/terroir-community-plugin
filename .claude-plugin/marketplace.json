@@ -18,6 +18,12 @@
       "category": "dev"
     },
     {
+      "name": "gchat-summary",
+      "source": "./plugins/work/gchat-summary",
+      "description": "구글챗 채팅방의 하루치 대화를 주제별로 요약해, 그날 일어난 일과 내 할 일 · 놓친 결정을 짧은 시간에 다시 찾게 한다",
+      "category": "work"
+    },
+    {
       "name": "infosec",
       "source": "./plugins/dev/infosec",
       "description": "플랫폼정보보호팀이 만든 보안 점검 스킬 모음 — 사내 보안 기준으로 코드를 점검하고, 요청하면 고친다",
