@@ -33,7 +33,8 @@ def strip_code(text):
                 fence = None
         else:
             opening = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
-            if not opening:
+            # 백틱 울타리의 정보 문자열에는 백틱이 올 수 없다.
+            if not opening or (opening[1][0] == "`" and "`" in line[opening.end():]):
                 out.append(line)
                 continue
             marker = opening.group(1)
@@ -197,7 +198,9 @@ def wording_notes(lines):
     for no, line in enumerate(lines, 1):
         if line.lstrip().startswith(">") or line.startswith(("    ", "\t")):
             continue
-        line = re.sub(r'\]\([^)]*\)|https?://\S+|“[^”]*”|「[^」]*」|"[^"]*"', " ", line)
+        # 링크 문구와 조사 사이의 공백은 원문 그대로 둔다.
+        line = re.sub(r"\[([^\]\n]*)\]\((?:[^()\n]|\([^()\n]*\))*\)", r"\1", line)
+        line = re.sub(r'https?://\S+|“[^”]*”|「[^」]*」|"[^"]*"', " ", line)
         # 인라인 코드 경계만 남겨 닫는 기호 뒤에 떨어진 조사도 찾는다.
         line = re.sub(r"(`+)[^`]+\1", "`code`", line)
         for pattern, name, _ in WORDING:

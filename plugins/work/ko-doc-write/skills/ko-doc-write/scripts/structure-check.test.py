@@ -51,6 +51,20 @@ class DocumentReview(unittest.TestCase):
         self.assertNotIn("3행 H4", output)
         self.assertIn("개요 단락", output)
 
+    def test_inline_backticks_do_not_hide_following_text(self):
+        output = self.review("```cmd```를 실행합니다.\n#### 결과\nAPI 를 호출합니다.\n")
+        self.assertIn("2행 H4", output)
+        self.assertIn("조사 앞 공백 (3행)", output)
+
+    def test_link_label_and_particle_spacing(self):
+        output = self.review(
+            "[API](https://example.org)를 호출합니다.\n"
+            "[GitHub](../repo)에서 확인합니다.\n"
+            "[API](https://example.org) 를 호출합니다.\n"
+            "[GitHub](../repo) 에서 확인합니다.\n"
+        )
+        self.assertIn("조사 앞 공백 (3행, 4행)", output)
+
     def test_output_is_bounded(self):
         output = self.review("ExampleEmail 에 보냅니다.\n" * 10)
         self.assertIn("외 2곳", output)
