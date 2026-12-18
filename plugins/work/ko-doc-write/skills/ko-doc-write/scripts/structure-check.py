@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""마크다운 문서의 정보 구조를 점검한다. 토스 테크니컬 라이팅 가이드 「정보 구조 만들기」 기준.
+"""마크다운의 구조와 표현을 점검한다. 구조 검사는 토스 테크니컬 라이팅 가이드를 참고했다.
 
 판정이 아니라 목록이다. 나온 항목을 보고 사람이 고칠지 정한다.
 
@@ -24,7 +24,22 @@ HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 
 
 def strip_code(text):
-    return re.sub(r"```.*?```", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    """코드 블록은 행 번호를 보존하며 비운다. 닫히지 않은 블록도 처리한다."""
+    fence = None
+    out = []
+    for line in text.splitlines(keepends=True):
+        if fence:
+            if fence.fullmatch(line.rstrip("\r\n")):
+                fence = None
+        else:
+            opening = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+            if not opening:
+                out.append(line)
+                continue
+            marker = opening.group(1)
+            fence = re.compile(r" {0,3}" + marker[0] + "{%d,}" % len(marker) + r"[ \t]*")
+        out.append("\n")
+    return "".join(out)
 
 
 def plain(title):
@@ -34,9 +49,11 @@ def plain(title):
 
 
 def check(path):
-    text = strip_code(open(path, encoding="utf-8").read())
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
     # front matter 는 줄 수만큼 빈 줄로 바꾼다. 지우면 뒤의 행 번호가 그만큼 어긋난다
     text = re.sub(r"^---\n.*?\n---\n", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    text = strip_code(text)
     lines = text.splitlines()
     heads = []
     for no, line in enumerate(lines, 1):
@@ -108,6 +125,7 @@ def check(path):
         )
 
     out += long_sentences(lines)
+    out += wording_notes(lines)
     return out
 
 
@@ -154,6 +172,42 @@ def long_sentences(lines):
         f"{LONG_SENTENCE}어절을 넘는 문장 {len(found)}개 — {', '.join(found[:10])}"
         + (f" 외 {len(found) - 10}개" if len(found) > 10 else "")
         + ". 생각이 둘이면 두 문장으로 나눕니다"
+    ]
+
+
+# 자동으로 바꾸지 않는다. 원문에 계정명이나 주소가 있어도 행 번호만 출력한다.
+WORDING = [
+    (r"(?<![A-Za-z0-9_.-])(?:[A-Za-z][A-Za-z0-9_.-]*|[0-9]+%|`code`|\*\*[^*]+\*\*)[ \t]+"
+     r"(?:에서|으로|부터|까지|에게|처럼|만|의|을|를|은|는|이|가|에|로|와|과|도)(?![\w])",
+     "조사 앞 공백", "조사라면 앞말에 붙입니다. ‘API를’, ‘GitHub에서’처럼 씁니다."),
+    (r"(?:처리|작업|구성|적용|진행|수행|실시|반영|여부|확인|변경|완료)\s+"
+     r"(?:처리|작업|진행|수행|실시|여부|확인|완료)(?:을|를|이|가|에|의|하는|하기|하여|\s|$)",
+     "이어진 명사", "누가 무엇을 하는지 동사로 풀어 봅니다. 화면에 표시된 이름은 유지합니다."),
+    (r"(?:관련(?:하여|해서)|통해|통한|위해서는|하는 부분에|하는 과정에)[^.?!。]{0,45}"
+     r"(?:관련(?:하여|해서)|통해|통한|위해서는|하는 부분에|하는 과정에)",
+     "겹친 수식", "수식어를 덜어내고 조건과 결과를 가까이 둡니다."),
+    (r"(?:예정|계획|검토 중|논의 중|가능성|추정)[^.?!。]{0,38}(?:확정|완료|적용됐|적용되었)",
+     "시점과 확신", "계획과 완료가 같은 일을 가리키는지 확인합니다. 근거가 없으면 단정하지 않습니다."),
+]
+
+
+def wording_notes(lines):
+    """문맥에 따라 달라지는 표현을 규칙별로 모은다. 원문은 바꾸지 않는다."""
+    groups = {name: [] for _, name, _ in WORDING}
+    for no, line in enumerate(lines, 1):
+        if line.lstrip().startswith(">") or line.startswith(("    ", "\t")):
+            continue
+        line = re.sub(r'\]\([^)]*\)|https?://\S+|“[^”]*”|「[^」]*」|"[^"]*"', " ", line)
+        # 인라인 코드 경계만 남겨 닫는 기호 뒤에 떨어진 조사도 찾는다.
+        line = re.sub(r"(`+)[^`]+\1", "`code`", line)
+        for pattern, name, _ in WORDING:
+            if re.search(pattern, line):
+                groups[name].append(no)
+    return [
+        f"표현 검토 · {name} ({', '.join(str(i) + '행' for i in groups[name][:8])}"
+        + (f" 외 {len(groups[name]) - 8}곳" if len(groups[name]) > 8 else "")
+        + f") — {tip}"
+        for _, name, tip in WORDING if groups[name]
     ]
 
 
