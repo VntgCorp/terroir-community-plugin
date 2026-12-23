@@ -1,4 +1,5 @@
 """Run with python3 structure-check.test.py. No network or user files required."""
+import os
 import subprocess
 import sys
 import tempfile
@@ -9,13 +10,14 @@ SCRIPT = Path(__file__).with_name("structure-check.py")
 
 
 class DocumentReview(unittest.TestCase):
-    def review(self, source):
+    def review(self, source, ext="md", style="default"):
         with tempfile.TemporaryDirectory() as root:
-            path = Path(root, "테스트 문서.md")
+            path = Path(root, f"테스트 문서.{ext}")
             path.write_text(source, encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, str(SCRIPT), str(path)],
                 capture_output=True, text=True, check=True, encoding="utf-8",
+                env={**os.environ, "KO_DOC_WRITE_STYLE": style},
             )
             self.assertEqual(path.read_text(encoding="utf-8"), source)
             return result.stdout
@@ -64,6 +66,99 @@ class DocumentReview(unittest.TestCase):
             "[GitHub](../repo) 에서 확인합니다.\n"
         )
         self.assertIn("조사 앞 공백 (3행, 4행)", output)
+
+    def test_html_copy(self):
+        result = self.review(
+            '<h2>바뀐 것 전후</h2>\n'
+            '<p><strong>PR</strong>&nbsp;을 검토합니다.</p>\n'
+            '<details><summary>일정</summary>12/22 에 배포합니다.</details>\n'
+            '<button aria-label="90% 가 기준">확인</button>\n'
+            '<table><tr><td>화면의 부품</td><td>CI가 죽을 때</td></tr></table>\n'
+            '<div><span>스프린트 전체</span><span>들어감</span></div>\n'
+            '<p>설정 값 파일 이전을 <em>설계해 본 뒤 하지 않기로</em> 했습니다.</p>',
+            "html")
+        self.assertIn("조사 앞 공백 (2행, 3행, 4행)", result)
+        self.assertIn("기술 용어 (5행)", result)
+        self.assertIn("기술 동작 (5행)", result)
+        self.assertIn("업무 제목과 지표 (1행, 6행)", result)
+        self.assertIn("결정과 구현 (7행)", result)
+        self.assertNotIn("개요 단락", result)
+
+    def test_protected_html(self):
+        result = self.review(
+            '<style>/* PR 을 */</style><script>const x="CI 가";</script>\n'
+            '<!-- PR 을 --><pre>CI 가</pre><code>CI 가</code><q>PR 을</q>\n'
+            '<blockquote><p>화면의 부품</p></blockquote><template>PR 을</template>\n'
+            '<p>“CI 가”와 ‘PR 을’은 잘못된 예입니다.</p>'
+            '<p><b>PR</b>을 검토합니다. <code>main</code>의 설정입니다.</p>'
+            '<p>장비 부품을 교체했습니다. CI가 실패했습니다.</p>'
+            '<p>이월 티켓 0건</p><p>12/22에 배포했고 사용률은 90%가 됐습니다.</p>',
+            'htm')
+        self.assertNotIn("표현 검토", result)
+
+    def test_technical_context(self):
+        result = self.review(
+            "환경마다 자기 브랜치의 설정 파일 읽기\n러너를 63일 안에 올리지 않으면\n"
+            "추정대로 하면 어디까지 들어가나\n먼저 할 순서로 쌓았습니다.\n"
+            "CI가 메모리 부족으로 종료됐습니다.\nPR을 올리고 러너를 업데이트합니다.\n"
+            "다음 스프린트 예상 작업 범위\n개발 환경에서는 develop 브랜치의 파일을 읽습니다.")
+        self.assertIn("기술 용어 (1행)", result)
+        self.assertIn("기술 동작 (2행)", result)
+        self.assertIn("업무 제목과 지표 (3행, 4행)", result)
+        self.assertNotRegex(result, r"[5-8]행")
+
+    def test_development_and_deployment(self):
+        result = self.review(
+            "기능을 시작한 날 운영까지 반영함\n"
+            "개발을 시작한 날 운영 환경에 배포했습니다.\n"
+            "버그를 수정한 뒤 테스트를 완료했습니다.")
+        self.assertIn("개발과 배포 (1행)", result)
+        self.assertNotRegex(result, r"[23]행")
+
+    def test_numeric_and_code_boundaries(self):
+        result = self.review(
+            "<div>12/22 에 <code>main</code> 을 확인합니다.</div>\n"
+            "<p><strong>75%</strong> · 90% 가 기준입니다.</p>\n"
+            "<p>CI</p><p>가</p><p>GitHub 이름</p>\n"
+            "<p>사용량은 90%가 맞습니다.</p>\n"
+            "<p>\n   <a href='/doc'>GitHub</a> 에서 확인하세요.</p>",
+            "HTML")
+        self.assertIn("조사 앞 공백 (1행, 2행, 6행)", result)
+
+    def test_total_and_subset(self):
+        output = self.review(
+            "5건을 검토했습니다.\n그중 2건은 이월했습니다.\n"
+            "그 중에서도 검색이 문제였습니다.\n목록을 보니 그중에는 오류도 있었습니다.\n")
+        self.assertIn("전체와 일부 (2행, 3행)", output)
+
+    def test_style_is_optional(self):
+        sample = "그중 하나는 제가 맡을게요.\n목록을 보니 그중에는 오류도 있었습니다.\n"
+        self.assertNotIn("전체와 일부", self.review(sample))
+        self.assertIn("전체와 일부 (1행, 2행)", self.review(sample, style="concise"))
+        self.assertNotIn("전체와 일부", self.review(
+            "“그중 하나”\n> 그중 2건\n`그중`\n그 중간에서\n", style="concise"))
+
+    def test_similar_sentence_patterns(self):
+        output = self.review(
+            "티켓 **23건**을 검토했습니다.\n이 중 4건을 보류했습니다.\n"
+            "사진 20장을 골랐어요. 그 가운데 7장을 인쇄했어요.\n"
+            "18건을 완료했습니다.\n\n이 중 2건은 예시입니다.\n")
+        self.assertIn("전체와 일부 (2행, 3행)", output)
+
+    def test_quoted_or_unrelated(self):
+        output = self.review(
+            "‘그중’과 “그 중”과 '그중'과 「그중」과 『그중』\n"
+            "> 그중 1건\n~~~\n그중 2건\n~~~\n`그중`\n"
+            "그 중간에 있는 파일과 그 중국어 문서\n이 중 2개를 선택하세요.\n"
+            "계정 7개가 있습니다.\n가운데 숫자는 3입니다.\n")
+        self.assertNotIn("전체와 일부", output)
+
+    def test_subset_in_html(self):
+        output = self.review(
+            "<p>항목을 검토했습니다. 그<strong>중</strong> 2건입니다.</p>\n"
+            "<q>그중 한 명</q><code>그중</code><script>그중</script>\n"
+            "<p>기록이 5건입니다.</p>\n<p>이 가운데 2건입니다.</p>", "html")
+        self.assertIn("전체와 일부 (1행, 4행)", output)
 
     def test_output_is_bounded(self):
         output = self.review("ExampleEmail 에 보냅니다.\n" * 10)

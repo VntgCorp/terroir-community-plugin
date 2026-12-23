@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""마크다운의 구조와 표현을 점검한다. 구조 검사는 토스 테크니컬 라이팅 가이드를 참고했다.
+"""마크다운의 구조와 표현, HTML의 문구를 점검한다. 구조 검사는 토스 테크니컬 라이팅 가이드를 참고했다.
 
 판정이 아니라 목록이다. 나온 항목을 보고 사람이 고칠지 정한다.
 
-사용: python3 structure-check.py <문서.md> [...]
+사용: python3 structure-check.py <문서.md 또는 보고서.html> [...]
 """
+import os
 import re
 import sys
+from html.parser import HTMLParser
 
 # 독자가 풀어 쓰지 않아도 아는 약어. 이것 말고는 첫 등장 때 괄호로 풀어 썼는지 본다.
 KNOWN_ABBR = {
@@ -49,9 +51,68 @@ def plain(title):
     return re.sub(r"[*_]", "", title).strip()
 
 
+class HTMLCopy(HTMLParser):
+    """정적 HTML에서 검토할 문구와 시작 행 번호만 수집한다."""
+    skip = {"script", "style", "template", "pre", "blockquote", "q", "textarea", "noscript"}
+    blocks = set((
+        "article aside br div dl dt dd header footer h1 h2 h3 h4 h5 h6 li p section "
+        "table td th tr details summary button nav figure figcaption text title"
+    ).split())
+
+    def __init__(self):
+        super().__init__()
+        self.chunks = []
+        self.ignored = []
+        self.parts = []
+
+    def flush(self):
+        if self.parts:
+            line = self.parts[0][0]
+            self.chunks.append((line, " ".join("".join(t for _, t in self.parts).split())))
+            self.parts.clear()
+
+    def handle_starttag(self, tag, attrs):
+        if self.ignored:
+            if tag in self.skip or tag == "code":
+                self.ignored.append(tag)
+            return
+        if tag in self.blocks or tag in self.skip:
+            self.flush()
+        if tag in self.skip or tag == "code":
+            if tag == "code":
+                self.parts.append((self.getpos()[0], "`code`"))
+            self.ignored.append(tag)
+            return
+        for key, value in attrs:
+            if key in {"alt", "aria-label", "placeholder", "title"} and value:
+                self.chunks.append((self.getpos()[0], value))
+
+    def handle_endtag(self, tag):
+        if self.ignored:
+            if tag == self.ignored[-1]:
+                self.ignored.pop()
+        elif tag in self.blocks:
+            self.flush()
+
+    def handle_data(self, text):
+        if not self.ignored and (self.parts or text.strip()):
+            offset = 0 if self.parts else text[:len(text) - len(text.lstrip())].count("\n")
+            self.parts.append((self.getpos()[0] + offset, text))
+
+
+def html_notes(text):
+    parser = HTMLCopy()
+    parser.feed(text)
+    parser.close()
+    parser.flush()
+    return wording_notes(parser.chunks)
+
+
 def check(path):
     with open(path, encoding="utf-8") as f:
         text = f.read()
+    if str(path).lower().endswith((".html", ".htm")):
+        return html_notes(text)
     # front matter 는 줄 수만큼 빈 줄로 바꾼다. 지우면 뒤의 행 번호가 그만큼 어긋난다
     text = re.sub(r"^---\n.*?\n---\n", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
     text = strip_code(text)
@@ -126,7 +187,7 @@ def check(path):
         )
 
     out += long_sentences(lines)
-    out += wording_notes(lines)
+    out += wording_notes(enumerate(lines, 1))
     return out
 
 
@@ -178,7 +239,19 @@ def long_sentences(lines):
 
 # 자동으로 바꾸지 않는다. 원문에 계정명이나 주소가 있어도 행 번호만 출력한다.
 WORDING = [
-    (r"(?<![A-Za-z0-9_.-])(?:[A-Za-z][A-Za-z0-9_.-]*|[0-9]+%|`code`|\*\*[^*]+\*\*)[ \t]+"
+    (r"(?:화면|프론트엔드|UI)(?:의|에서 쓰던|에서 사용하던)? +부품|(?:환경마다|환경별로) +자기 +브랜치",
+     "기술 용어", "화면 구성 요소라면 컴포넌트로 쓰고 환경별 브랜치는 실제 이름을 확인합니다."),
+    (r"(?:기능|화면|버그|오류)[을를] +시작한 +(?:날|당일)|(?:시작한 +날|당일) +운영까지 +반영",
+     "개발과 배포", "개발이나 수정을 시작한 시점과 운영 환경에 배포한 시점을 구분합니다."),
+    (r"러너(?:를| 버전을) +(?:[^.?!]{0,18} +)?(?:올리|올려|올렸)"
+     r"|(?:CI|빌드|프로세스|러너) *[가이] +(?:[^.?!]{0,20} +)?죽|빨간불만? +(?:띄우|표시)",
+     "기술 동작", "버전 업데이트, 실행 실패, 프로세스 종료, 경고 표시 중 확인된 동작을 적습니다."),
+    (r"(?:추정|산정) +없이 +한 +일|(?:예상|추정)대로 +하면 +어디까지 +들어가|먼저 +할 +순서로 +쌓"
+     r"|(?:스프린트|계획) +전체[ /·]*들어감|바뀐 +것 +전후|동안 +끝낸 +날|^(?:#{1,6} +)?끝낸 +날$",
+     "업무 제목과 지표", "우선순위, 예상 작업 범위, 완료일, 이월 건수처럼 독자가 확인할 내용을 제목과 값으로 구분합니다."),
+    (r"설정 ?값 +파일 +이전|설계(?:해 +본)? +뒤 +하지 +않기로",
+     "결정과 구현", "무엇을 검토했고 어떤 방식을 채택했는지 구분합니다. 파일 자체를 이전했는지도 확인합니다."),
+    (r"(?<![A-Za-z0-9_.-])(?:[A-Za-z][A-Za-z0-9_.-]*|[0-9]+(?:[./:-][0-9]+)*%?|`code`|\*\*[^*]+\*\*)[ \t]+"
      r"(?:에서|으로|부터|까지|에게|처럼|만|의|을|를|은|는|이|가|에|로|와|과|도)(?![\w])",
      "조사 앞 공백", "조사라면 앞말에 붙입니다. ‘API를’, ‘GitHub에서’처럼 씁니다."),
     (r"(?:처리|작업|구성|적용|진행|수행|실시|반영|여부|확인|변경|완료)\s+"
@@ -192,25 +265,58 @@ WORDING = [
 ]
 
 
-def wording_notes(lines):
+# 단어 자체보다 직전 문장과의 관계를 살핀다. 단독 사용은 간결한 문체에서만 알린다.
+SUBSET = re.compile(r"(?<!\w)그[ \t]*중(?:에서도|에서는|에서|에는|에도|에|의|은|을|만|엔|과|이|이라도)?(?!\w)")
+TRANSITION = re.compile(
+    r"(?:^|(?<=[.!]))\s*(?:[그이][ \t]*중|[그이][ \t]*가운데)"
+    r"(?:에서도|에서는|에서|에는|에도|에|엔)?(?!\w)"
+)
+SENTENCE_END = re.compile(r"(?:니다|어요|아요|예요|해요|했죠|했다|됐다|였다|이다)[.!]$")
+
+
+def subset_transition(text, previous):
+    for match in TRANSITION.finditer(text):
+        lead = text[:match.start()].rstrip() or previous
+        if not SENTENCE_END.search(lead):
+            continue
+        if SUBSET.fullmatch(match[0].strip()):
+            return True
+        # ‘이 중’과 ‘가운데’는 두 수치가 이어질 때만 살핀다.
+        if re.search(r"\d[^.!?]{0,90}[.!]$", lead) and re.match(r"[^.!?]{0,80}\d", text[match.end():]):
+            return True
+    return False
+
+
+def wording_notes(numbered):
     """문맥에 따라 달라지는 표현을 규칙별로 모은다. 원문은 바꾸지 않는다."""
-    groups = {name: [] for _, name, _ in WORDING}
-    for no, line in enumerate(lines, 1):
+    groups = {name: set() for _, name, _ in WORDING}
+    subset_rows = set()
+    concise = os.environ.get("KO_DOC_WRITE_STYLE") == "concise"
+    previous = ""
+    for no, line in numbered:
         if line.lstrip().startswith(">") or line.startswith(("    ", "\t")):
+            previous = ""
             continue
         # 링크 문구와 조사 사이의 공백은 원문 그대로 둔다.
         line = re.sub(r"\[([^\]\n]*)\]\((?:[^()\n]|\([^()\n]*\))*\)", r"\1", line)
-        line = re.sub(r'https?://\S+|“[^”]*”|「[^」]*」|"[^"]*"', " ", line)
+        line = re.sub(r'https?://\S+|“[^”]*”|‘[^’]*’|「[^」]*」|"[^"]*"', " ", line)
         # 인라인 코드 경계만 남겨 닫는 기호 뒤에 떨어진 조사도 찾는다.
         line = re.sub(r"(`+)[^`]+\1", "`code`", line)
+        prose = re.sub(r"[*_]{2}|『[^』]*』|'[^']*'", "", line).strip()
+        if subset_transition(prose, previous) or (concise and SUBSET.search(prose)):
+            subset_rows.add(no)
+        previous = prose
         for pattern, name, _ in WORDING:
             if re.search(pattern, line):
-                groups[name].append(no)
+                groups[name].add(no)
+
+    notes = [(name, tip, groups[name]) for _, name, tip in WORDING]
+    notes.append(("전체와 일부", "비중을 보여 주려면 두 수치를 함께 쓰고 부탁이나 예외가 중요하면 그 내용부터 씁니다. 연결어만 바꾸지 않습니다.", subset_rows))
     return [
-        f"표현 검토 · {name} ({', '.join(str(i) + '행' for i in groups[name][:8])}"
-        + (f" 외 {len(groups[name]) - 8}곳" if len(groups[name]) > 8 else "")
+        f"표현 검토 · {name} ({', '.join(str(i) + '행' for i in sorted(rows)[:8])}"
+        + (f" 외 {len(rows) - 8}곳" if len(rows) > 8 else "")
         + f") — {tip}"
-        for _, name, tip in WORDING if groups[name]
+        for name, tip, rows in notes if rows
     ]
 
 
