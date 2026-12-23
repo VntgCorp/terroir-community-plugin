@@ -1,0 +1,7 @@
+{
+  "name": "gchat-summary",
+  "description": "구글챗 채팅방의 하루치 대화를 주제별로 요약해, 그날 일어난 일과 내 할 일 · 놓친 결정을 짧은 시간에 다시 찾게 한다",
+  "version": "1.0.0",
+  "author": { "name": "유석" },
+  "metadata": { "owner": "Seok-Ryu", "team": "플랫폼개발팀" }
+}
