@@ -239,6 +239,9 @@ def long_sentences(lines):
 
 # 자동으로 바꾸지 않는다. 원문에 계정명이나 주소가 있어도 행 번호만 출력한다.
 WORDING = [
+    (r"(?:^|[.!?]\s+)(?:이|이번|다음)\s+절에서(?:는)?\s+[^.?!]{1,70}"
+     r"(?:(?:살펴보|알아보|설명하|소개하|다루)(?:겠습니다|도록 하겠습니다)|살펴봅니다|알아봅니다|설명합니다|소개합니다|다룹니다)",
+     "내용 예고", "바로 뒤에 같은 내용이 나오면 첫 단계나 결과부터 적습니다. 정식 번호와 참조는 유지합니다."),
     (r"(?:화면|프론트엔드|UI)(?:의|에서 쓰던|에서 사용하던)? +부품|(?:환경마다|환경별로) +자기 +브랜치",
      "기술 용어", "화면 구성 요소라면 컴포넌트로 쓰고 환경별 브랜치는 실제 이름을 확인합니다."),
     (r"(?:기능|화면|버그|오류)[을를] +시작한 +(?:날|당일)|(?:시작한 +날|당일) +운영까지 +반영",
@@ -268,21 +271,23 @@ WORDING = [
 # 단어 자체보다 직전 문장과의 관계를 살핀다. 단독 사용은 간결한 문체에서만 알린다.
 SUBSET = re.compile(r"(?<!\w)그[ \t]*중(?:에서도|에서는|에서|에는|에도|에|의|은|을|만|엔|과|이|이라도)?(?!\w)")
 TRANSITION = re.compile(
-    r"(?:^|(?<=[.!]))\s*(?:[그이][ \t]*중|[그이][ \t]*가운데)"
+    r"(?:^|(?<=[.!])|(?<=[고며로],)|(?<=[고며로]))\s*(?:그[ \t]*중|이[ \t]+중|[그이][ \t]*가운데)"
     r"(?:에서도|에서는|에서|에는|에도|에|엔)?(?!\w)"
 )
 SENTENCE_END = re.compile(r"(?:니다|어요|아요|예요|해요|했죠|했다|됐다|였다|이다)[.!]$")
+JOINED_COUNT = re.compile(r"(?:(?:했|됐|었|았|있|였)(?:고|으며)|이[고며]|(?:건|명|곳|개|회|장)(?:으)?로),?$")
 
 
 def subset_transition(text, previous):
     for match in TRANSITION.finditer(text):
         lead = text[:match.start()].rstrip() or previous
-        if not SENTENCE_END.search(lead):
-            continue
-        if SUBSET.fullmatch(match[0].strip()):
+        complete = SENTENCE_END.search(lead)
+        if complete and SUBSET.fullmatch(match[0].strip()):
             return True
-        # ‘이 중’과 ‘가운데’는 두 수치가 이어질 때만 살핀다.
-        if re.search(r"\d[^.!?]{0,90}[.!]$", lead) and re.match(r"[^.!?]{0,80}\d", text[match.end():]):
+        # ‘…했고 이 중 …’처럼 두 문장을 이어 쓴 경우에도 앞뒤에 수치가 있어야 한다.
+        if not complete and not JOINED_COUNT.search(lead):
+            continue
+        if re.search(r"\d[^.!?]{0,90}[.!]?$", lead) and re.match(r"[^.!?]{0,80}\d", text[match.end():]):
             return True
     return False
 
@@ -302,7 +307,8 @@ def wording_notes(numbered):
         line = re.sub(r'https?://\S+|“[^”]*”|‘[^’]*’|「[^」]*」|"[^"]*"', " ", line)
         # 인라인 코드 경계만 남겨 닫는 기호 뒤에 떨어진 조사도 찾는다.
         line = re.sub(r"(`+)[^`]+\1", "`code`", line)
-        prose = re.sub(r"[*_]{2}|『[^』]*』|'[^']*'", "", line).strip()
+        line = re.sub(r"『[^』]*』|'[^']*'", " ", line)
+        prose = re.sub(r"[*_]{2}", "", line).strip()
         if subset_transition(prose, previous) or (concise and SUBSET.search(prose)):
             subset_rows.add(no)
         previous = prose

@@ -181,6 +181,16 @@ def noun_pattern(word):
     )
 
 
+# 1.3.0까지 배포한 두 규칙은 부정문에도 긍정형을 제안했다. 예전 초기본의
+# 패턴과 교정문이 모두 같을 때만 메모리에서 교체한다. hook은 단독으로도 실행된다.
+LEGACY_CORE_PATTERNS = {
+    (r"막는다|막습니다|막아\s?준다|막아\s?줍니다|막지\s?않는다|막지\s?않습니다", "차단합니다"):
+        r"(?:요청|접근|연결|패킷|트래픽)[을를은는도만]? +막(?:는다|습니다|아 ?줍니다|아 ?준다)(?!\w)",
+    (r"뜬다|뜹니다|안\s?뜬다", "표시됩니다"):
+        r"(?:화면|팝업|대화상자|알림|메시지|목록|엔티티|버튼|배너|아이콘)[이가은는도만]? +(?:뜬다|뜹니다)(?!\w)",
+}
+
+
 def load_glossary():
     """ko-style 의 용어집을 RULES 와 같은 모양으로 읽어 온다.
 
@@ -214,6 +224,8 @@ def load_glossary():
             source = cols[3].strip() if len(cols) > 3 else ""
             if kind == "noun":
                 pattern = noun_pattern(pattern)
+            elif kind == "raw" and os.path.basename(path) == "glossary-core.tsv":
+                pattern = LEGACY_CORE_PATTERNS.get((pattern, repl), pattern)
             fix = repl + (f" (실측: {source})" if source else "")
             if label == "vague":
                 # 모호 표현은 문체와 무관하다. 내부 문서·커밋·대화까지 전부 검사한다 —
@@ -224,16 +236,39 @@ def load_glossary():
     return out
 
 
-def strip_code(text):
-    """코드블록·인라인 코드·낱말 지칭을 걷어낸다. 명령·로그·인용은 내 문장이 아니다.
+# 같은 줄에서 짝을 이룬 인용 부호와 길이가 같은 백틱만 인정한다.
+# 닫는 기호가 빠져도 다음 줄의 본문까지 사라지지 않는다.
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)")
+QUOTED = re.compile(
+    r'“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』|"[^"\n]*"'
+    r"|(?<![A-Za-z0-9])'[^'\n]*'(?![A-Za-z0-9])"
+)
 
-    따옴표로 감싼 짧은 토막은 낱말을 가리키는 자리다 — 런북의 `사용자가 "알아서" 라고 하면`
-    이 실제로 걸렸다. 15자까지만 걷어내므로 따옴표로 감싼 긴 문장은 그대로 검사한다.
-    """
-    text = re.sub(r"```.*?```", " ", text, flags=re.S)
-    text = re.sub(r"`[^`\n]*`", " ", text)
-    text = re.sub(r'["“][^"“”\n]{1,15}["”]', " ", text)
-    return text
+
+def strip_code(text):
+    """Markdown 코드와 인용문을 제외하고 앞뒤 본문은 남긴다."""
+    lines = []
+    fence = None
+    # 들여쓴 코드는 빈 줄을 두고 시작한다. 본문을 줄바꿈한 뒤 들여쓴 경우와 구분한다.
+    can_indent = True
+    for line in text.splitlines():
+        if fence:
+            if fence.fullmatch(line):
+                fence = None
+            lines.append("")
+            continue
+        if re.match(r"^ {0,3}>", line) or (can_indent and line.startswith(("    ", "\t"))):
+            lines.append("")
+            continue
+        can_indent = not line.strip()
+        opening = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if opening and not (opening[1][0] == "`" and "`" in line[opening.end():]):
+            marker = opening[1]
+            fence = re.compile(r" {0,3}" + marker[0] + "{%d,}" % len(marker) + r"[ \t]*")
+            lines.append("")
+            continue
+        lines.append(QUOTED.sub(" ", INLINE_CODE.sub(" ", line)))
+    return "\n".join(lines)
 
 
 def label_text(markup):
@@ -308,12 +343,10 @@ def check(profile, text):
     for pattern, name, fix, scope in RULES + load_glossary():
         if scope != ALL and not (scopes & set(scope.split())):
             continue
-        found = re.findall(pattern, text, re.M)
+        found = {match.group(0) for match in re.finditer(pattern, text, re.M)}
         if not found:
             continue
-        sample = ", ".join(
-            sorted({f if isinstance(f, str) else f[0] for f in found})[:4]
-        )
+        sample = ", ".join(sorted(found)[:4])
         hits.append(f"- {name}: {sample} → {fix}")
 
     if profile == "docs":
