@@ -153,6 +153,43 @@ class DocumentReview(unittest.TestCase):
             "계정 7개가 있습니다.\n가운데 숫자는 3입니다.\n")
         self.assertNotIn("전체와 일부", output)
 
+    def test_joined_counts(self):
+        output = self.review(
+            "문의 8건을 받았고, 이 중 4건에 답했습니다.\n"
+            "요청 11건을 검토했으며 그 가운데 2건을 반려했습니다.\n"
+            "파일 6개를 확인했고\n그중 1개를 삭제했습니다.\n"
+            "검토한 요청 11건 중 2건을 반려했습니다.\n"
+            "계정 5개를 만들었고 이중 인증은 1개만 설정했습니다.\n"
+            "보내 주신 내용을 읽었고 그중 하나를 골랐습니다.\n")
+        self.assertIn("전체와 일부 (1행, 2행, 4행)", output)
+
+    def test_preview_and_references(self):
+        output = self.review(
+            "이 절에서는 내보내기 방법을 살펴보겠습니다.\n"
+            "제2절에서는 적용 범위를 설명합니다.\n"
+            "이 절에서 정의한 용어는 부록에서도 사용합니다.\n"
+            "‘이 절에서는 정책을 설명합니다.’\n"
+            "『이 절에서는 용어를 설명합니다.』\n"
+            "'이 절에서는 조건을 설명합니다.'\n")
+        self.assertIn("내용 예고 (1행)", output)
+
+    def test_count_then_breakdown(self):
+        output = self.review(
+            "접수한 안건은 12건으로 이 중 5건은 보류했습니다.\n"
+            "총 10명이고 이 가운데 2명이 처음 왔습니다.\n"
+            "10명 중 2명은 신규 회원입니다.\n"
+            "계정 5개에 순서대로 이중 인증을 설정합니다.\n"
+            "문의가 4건이고 이 중간에 답변을 달았습니다.\n")
+        self.assertIn("전체와 일부 (1행, 2행)", output)
+
+    def test_joined_and_preview_html(self):
+        output = self.review(
+            "<p>신청을 8건 받았고 이 중 <b>2건</b>을 승인했습니다.</p>\n"
+            "<p>이 절에서는 <i>설정</i>을 설명합니다.</p>\n"
+            "<blockquote>이 절에서는 결과를 설명합니다.</blockquote>", "html")
+        self.assertIn("전체와 일부 (1행)", output)
+        self.assertIn("내용 예고 (2행)", output)
+
     def test_subset_in_html(self):
         output = self.review(
             "<p>항목을 검토했습니다. 그<strong>중</strong> 2건입니다.</p>\n"

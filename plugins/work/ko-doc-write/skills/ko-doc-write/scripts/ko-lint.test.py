@@ -137,8 +137,24 @@ POSITIVE = [
     ("쉬운 말 요하다", "이 작업은 승인을 요합니다."),
 ]
 
+NEGATED = (
+    "접근을 막지 않습니다. 요청을 막지 않는다. 트래픽을 안 막습니다.\n"
+    "접근을 안  막아 줍니다. 요청을 못 막습니다. 요청을 안막습니다.\n"
+    "팝업이 안 뜹니다. 화면이 안 뜬다. 메시지가 뜨지 않습니다.\n"
+    "버튼이 안뜹니다. 목록이 안   뜹니다. 서버가 뜹니다."
+)
+
 # 일부러 규칙에서 뺀 표현들. 여기가 깨지면 패턴이 너무 넓어진 것이다.
 NEGATIVE = [
+    ("부정문과 문맥이 모호한 동사", NEGATED),
+    ("긴 직접 인용", '“사용자가 앱을 실행하면 유저 이름이 화면에 뜹니다.”라고 했습니다.'),
+    ("인용 부호", '''"앱을 실행한다." ‘앱’ '앱' 「앱」 『앱』'''),
+    ("인용 블록", "> 앱을 실행합니다.\n  > > 앱을 실행합니다.\n> ```\n> 앱을 실행합니다."),
+    ("긴 코드 울타리", "````md\n```\n앱을 실행합니다.\n```\n`````"),
+    ("물결표 코드 울타리", "  ~~~txt\n앱을 실행합니다.\n  ~~~~"),
+    ("닫히지 않은 코드 울타리", "```txt\n앱을 실행합니다."),
+    ("들여쓴 코드", "예시입니다.\n\n    앱을 실행합니다.\n\t앱을 실행합니다."),
+    ("여러 백틱", "``앱을 `앱`으로 씁니다.``\n```앱```입니다."),
     ("에 대한", "이 프로젝트에 대한 권한이 없다."),
     ("로부터", "고객으로부터 받은 요청이다."),
     ("로 인해", "fetch 정지로 인해 대기자가 죽었다."),
@@ -213,6 +229,9 @@ NEGATIVE = [
 
 # (라벨, payload, 걸려야 하나) — hook 모드
 PROFILE = [
+    ("hook도 직접 인용과 부정문을 보호",
+     {"tool_name": "Write", "tool_input": {"file_path": "/x/a.md", "content": "> 앱을 실행합니다.\n" + NEGATED}},
+     False),
     ("internal 문서는 용어집 미적용",
      {"tool_name": "Write", "tool_input": {"file_path": "/Users/x/.claude/memory/a.md", "content": "앱을 레포에 올린다."}},
      False),
@@ -288,6 +307,13 @@ def check_cli():
     res.append(("KO-LINT-SKIP 은 건너뜀", r.returncode == 0 and "건너뜀" in r.stdout))
     r = run_cli([write("설명입니다.\n```\n앱을 배포합니다\n```\n")])
     res.append(("코드블록 안은 검사 안 함", r.returncode == 0))
+    for before in (
+        '“유저가 선택합니다.”라고 했습니다. ', '“닫히지 않은 인용\n', '`닫히지 않은 코드\n',
+        '> ```\n> 유저가 선택합니다.\n', '````\n유저\n````\n', '~~~\n유저\n~~~\n',
+        '```유저``` ', '``유저 `값` 예시`` ', '앞 문장입니다.\n    ',
+    ):
+        r = run_cli([write(before + "앱을 실행합니다.")])
+        res.append((f"인용과 코드 뒤의 본문 {before!r}", r.returncode == 1 and "앱" in r.stdout and "유저" not in r.stdout))
     return res
 
 
@@ -319,6 +345,27 @@ def check_style():
     (broken / "glossary-core.tsv").write_text("한 칸짜리 줄\n## 주석\n\n", encoding="utf-8")
     r = run_cli([doc], env={**base, "KO_STYLE_DIR": str(broken)})
     res.append(("형식이 깨진 줄은 건너뛴다", r.returncode == 0))
+
+    legacy = (
+        "raw\t막는다|막습니다|막아\\s?준다|막아\\s?줍니다|막지\\s?않는다|막지\\s?않습니다\t차단합니다\n"
+        "raw\t뜬다|뜹니다|안\\s?뜬다\t표시됩니다\n"
+    )
+    core = user / "glossary-core.tsv"
+    core.write_text(legacy, encoding="utf-8")
+    env = {**base, "HOME": str(home)}
+    r = run_cli([write(NEGATED)], env=env)
+    res.append(("이전 초기본도 부정문 보호", r.returncode == 0 and core.read_text(encoding="utf-8") == legacy))
+    positive = write("요청을 막습니다. 목록이 뜹니다.")
+    r = run_cli([positive], env=env)
+    res.append(("이전 초기본과 새 초기본에서 긍정문 검사", all(
+        result.returncode == 1 and "차단합니다" in result.stdout and "표시됩니다" in result.stdout
+        for result in (r, run_cli([positive]))
+    )))
+    custom = legacy.replace("표시됩니다", "표시 여부를 확인하세요") + "raw\t(표시|출력)(된|될) 항목\t대상\n"
+    core.write_text(custom, encoding="utf-8")
+    r = run_cli([write("창이 안 뜬다. 표시된 항목을 봅니다.")], env=env)
+    res.append(("사용자가 고친 교정문 유지", "안 뜬다 → 표시 여부를 확인하세요" in r.stdout))
+    res.append(("캡처 그룹이 있어도 일치한 표현 전체 출력", "표시된 항목 → 대상" in r.stdout))
     return res
 
 
