@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500;700&display=swap">
 <style>
-/* 한 단 문서. 결론 블록 → 지난 스프린트 → 끝낸 날 → 추정과 실제 → 대표 작업 전후 → 다음 스프린트 */
+/* 한 단 문서. 결론 블록 → 지난 스프린트 → 티켓 완료일 → 추정과 실제 → 대표 작업 전후 → 다음 스프린트 */
 :root {
   --bg: #fbfafb;
   --surface: #ffffff;
@@ -348,20 +348,20 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
     <h1>스프린트 리뷰 · 다음 스프린트 플래닝</h1>
 
     <!-- 결론 블록: 페이지를 연 사람이 「그래서 이번 스프린트가 어땠나」의 답을 여기서 얻어야 한다.
-         한 문장 결론 → 숫자 셋 → 2주를 어디에 썼나 → 회고 세 칸 → 다음 스프린트 한 줄 -->
+         한 문장 결론 → 숫자 셋 → 업무별 소요 시간 → 회고 세 칸 → 다음 스프린트 한 줄 -->
     <div class="verdict-hero">
       <!-- 한 문장. 잘된 쪽은 strong(초록), 문제 쪽은 em(주황) -->
-      <p class="headline">계획한 일은 <strong>추정과 비슷하게 끝냈고</strong> 장애 대응과 요청이 2.4일 들어와 <em>검색 개선은 절반만</em> 했습니다.</p>
+      <p class="headline"><strong>주문 화면은 예정대로 완성했지만</strong> 장애 대응과 추가 요청에 약 2.4일을 써서 <em>검색 개선은 절반만 마쳤습니다.</em></p>
 
       <div class="kpis">
-        <div class="good"><b>8</b><span>끝낸 티켓 (계획 5 · 중간에 들어온 3)</span></div>
-        <div><b>4.9<small> / 8일</small></b><span>계획한 티켓에 실제로 쓴 시간 / 추정</span></div>
-        <div class="bad"><b>3.6<small>일</small></b><span>추정 없이 들어온 일 — 일할 수 있던 8.5일의 42%</span></div>
+        <div class="good"><b>8</b><span>완료한 티켓 (계획 5건 · 추가 3건)</span></div>
+        <div><b>4.9<small> / 8일</small></b><span>계획한 업무 · 소요 시간(추정) / 배정 시간</span></div>
+        <div class="bad"><b>3.6<small>일</small></b><span>시간을 배정하지 않은 업무 · 전체의 42%</span></div>
       </div>
 
-      <!-- 2주를 어디에 썼나: flex 값 = 일수, 칸의 합 = 일할 수 있던 날. 칸 4~6개 -->
+      <!-- 업무별 소요 시간: flex 값 = 일수, 칸의 합 = 업무 가능 일수. 칸 4~6개 -->
       <div class="spend">
-        <h3>2주를 어디에 썼나 <span class="count" style="font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:400">일할 수 있던 8.5일</span></h3>
+        <h3>업무별 소요 시간 <span class="count" style="font-family:var(--mono);font-size:12px;color:var(--muted);font-weight:400">총 8.5일 기준 · 추정치</span></h3>
         <div class="spend-bar" role="img" aria-label="8.5일 중 결제 안정화 2.3일, 주문 화면 1.6일, 검색 개선 1일, 장애 대응 1.5일, 고객 문의 대응 1.2일, 영업팀 요청 0.9일">
           <span class="g1" style="flex:2.3">2.3</span>
           <span class="g2" style="flex:1.6">1.6</span>
@@ -385,8 +385,8 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
         <div class="r-good">
           <h3>잘된 것</h3>
           <ul>
-            <li>결제 실패를 고객 문의 전에 5분 안에 알게 됨</li>
-            <li>주문 목록 · 상세 화면을 추정 안에 끝냄</li>
+            <li>결제 오류를 5분 안에 확인</li>
+            <li>주문 목록과 상세 화면을 예상 시간 안에 완성</li>
           </ul>
         </div>
         <div class="r-bad">
@@ -399,13 +399,13 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
         <div class="r-next">
           <h3>다음엔</h3>
           <ul>
-            <li>상시 문의 대응(지난번 1.2일)을 먼저 빼고 계획</li>
-            <li>장애 대응 몫으로 1일을 비워 두기</li>
+            <li>고객 문의에 쓸 시간부터 확보하기 (이번에는 1.2일)</li>
+            <li>장애 대응에 하루 남겨 두기</li>
           </ul>
         </div>
       </div>
 
-      <p class="next-line"><b>다음 스프린트</b> — 일할 수 있는 날 8일(3/26 워크숍 제외)에 티켓 추정이 9일입니다. 검색 개선부터 하고 환불 화면 정리는 넘칠 가능성이 큽니다.</p>
+      <p class="next-line"><b>다음 스프린트</b> — 3/26 워크숍 등을 제외하면 업무에 쓸 수 있는 시간은 8일입니다. 계획한 일에 9일이 필요하니 우선순위가 낮은 환불 화면 정리는 미뤄질 수 있습니다.</p>
     </div>
 
     <div class="detail-divider">아래는 근거 자료</div>
@@ -417,7 +417,7 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
 
     <nav class="toc" aria-label="목차">
       <a href="#review">지난 스프린트</a>
-      <a href="#cal">끝낸 날</a>
+      <a href="#cal">티켓 완료일</a>
       <a href="#est">추정과 실제</a>
       <a href="#highlight">대표 작업 전후</a>
       <a href="#plan">다음 스프린트</a>
@@ -464,15 +464,15 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
       <h3>지난 계획과 비교</h3>
       <ul class="done-list">
         <li>계획한 6건 중 5건을 끝냄. 검색 개선은 장애 대응에 밀려 절반 진행</li>
-        <li>계획 밖으로 3건을 더함. 장애 대응, 영업팀 요청, 알림 기준 보강</li>
+        <li>처음 계획에 없던 장애 대응, 영업팀 요청, 알림 기준 보강까지 3건을 추가로 처리</li>
       </ul>
     </div>
   </section>
 
-  <!-- ───────────── 끝낸 날 (달력) ───────────── -->
+  <!-- ───────────── 티켓 완료일 (달력) ───────────── -->
   <!-- 월요일부터 시작하는 7칸. 스프린트 밖 날은 empty, 주말 · 휴가는 off, 경계 날은 after. 중간 추가 티켓은 class="t new" -->
   <section aria-labelledby="cal">
-    <h2 id="cal">2주 동안 끝낸 날 <span class="count">완료일 기준</span></h2>
+    <h2 id="cal">티켓 완료일</h2>
     <div class="cal-wrap">
       <div class="cal" role="table" aria-label="3월 5일부터 19일까지 날짜별로 끝낸 티켓">
         <span class="dow">월</span><span class="dow">화</span><span class="dow">수</span><span class="dow">목</span><span class="dow">금</span><span class="dow">토</span><span class="dow">일</span>
@@ -513,18 +513,18 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
 
   <!-- ───────────── 추정과 실제 ───────────── -->
   <section aria-labelledby="est">
-    <h2 id="est">추정과 실제 <span class="count">일할 수 있던 날 8.5일 기준</span></h2>
-    <p class="lede">계획한 티켓은 추정과 비슷하게 끝났습니다. 그런데 처음부터 여유가 0.5일뿐이었고 추정하지 않은 일이 3.6일 들어와 스프린트 전체로는 모자랐습니다.</p>
+    <h2 id="est">추정과 실제 <span class="count">업무 가능 시간 8.5일</span></h2>
+    <p class="lede">계획을 세울 때 남겨 둔 시간은 반나절이었습니다. 따로 시간을 배정하지 않은 업무에 약 3.6일이 걸려 검색 개선을 마치지 못했습니다.</p>
 
     <!-- 판정 카드 세 장: over(초록) = 넉넉함, under(주황) = 모자람 -->
     <div class="verdict">
-      <div><span class="lbl">계획한 티켓</span><span class="v">비슷함</span><span class="s">5일로 잡은 다섯 건이 약 4.9일에 끝남</span></div>
-      <div><span class="lbl">스프린트 전체</span><span class="v under">모자람</span><span class="s">8.5일에 8일을 계획해 여유 0.5일. 추정 없는 일은 약 3.6일</span></div>
-      <div><span class="lbl">목표</span><span class="v under">시간 부족</span><span class="s">검색 개선에 배정한 3일 중 1일만 씀</span></div>
+      <div><span class="lbl">완료한 티켓 5건</span><span class="v">예상과 비슷</span><span class="s">처음 계획한 6건 중 검색 개선만 미완료</span></div>
+      <div><span class="lbl">스프린트 전체</span><span class="v under">모자람</span><span class="s">여유 시간은 0.5일이었지만 시간을 배정하지 않은 일에 약 3.6일 사용</span></div>
+      <div><span class="lbl">목표</span><span class="v under">시간 부족</span><span class="s">검색 개선에 배정한 2일 중 약 1일만 사용</span></div>
     </div>
 
     <!-- 용량 막대: flex 값 = 일수. 빠진 시간(off)까지 넣어 전체가 평일 수가 되게 하세요 -->
-    <div class="cap-rows" role="img" aria-label="평일 10일 중 회의 반나절과 휴가 하루를 빼면 8.5일. 계획은 티켓 8일과 여유 0.5일, 실제로는 계획 티켓 4.9일, 추정 없던 일 1.2일, 중간에 들어온 일 2.4일">
+    <div class="cap-rows" role="img" aria-label="평일 10일 중 회의 반나절과 휴가 하루를 빼면 8.5일. 계획은 업무 8일과 여유 시간 0.5일. 활동 기록으로 추정한 소요 시간은 시간을 배정한 업무 4.9일, 고객 문의 대응 1.2일, 추가 업무 2.4일">
       <div class="cap-row">
         <span class="who">계획<small>계획 회의 때 추정</small></span>
         <div class="stack">
@@ -534,19 +534,19 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
         </div>
       </div>
       <div class="cap-row">
-        <span class="who">실제<small>근사치</small></span>
+        <span class="who">소요 시간<small>추정치</small></span>
         <div class="stack">
           <span class="off" style="flex:1.5">빠진 1.5</span>
           <span class="p" style="flex:4.9">계획 4.9</span>
-          <span class="iso" style="flex:1.2">추정 없음 1.2</span>
-          <span class="add" style="flex:2.4">중간 유입 2.4</span>
+          <span class="iso" style="flex:1.2">문의 1.2</span>
+          <span class="add" style="flex:2.4">추가 업무 2.4</span>
         </div>
       </div>
     </div>
     <div class="legend">
       <span><i class="l3"></i>빠진 시간 — 첫날 오후 리뷰 · 플래닝 반나절, 3/11 휴가 하루</span>
-      <span><i class="s1"></i>처음 계획한 티켓 (추정 있음)</span>
-      <span><i class="s2"></i>처음부터 있었지만 추정 없음</span>
+      <span><i class="s1"></i>시간을 배정한 업무</span>
+      <span><i class="s2"></i>계획에 포함했지만 시간을 배정하지 않은 업무</span>
       <span><i class="s3"></i>스프린트 중간에 들어온 일</span>
     </div>
 
@@ -557,7 +557,7 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
           <tr><th>티켓</th><th>추정 □ · 실제 ■</th><th>추정</th><th>실제</th><th>왜 차이가 났나</th></tr>
         </thead>
         <tbody>
-          <tr class="grp"><td colspan="5">① 처음 계획한 티켓 — 계획 회의 때 추정을 넣은 것</td></tr>
+          <tr class="grp"><td colspan="5">① 계획할 때 시간을 배정한 업무</td></tr>
           <tr>
             <td class="name"><a href="#">PROJ-101</a>결제 오류 알림</td>
             <td class="bars"><div class="pair"><i class="e" style="width:40%"></i><i class="a" style="width:52%"></i></div></td>
@@ -572,16 +572,16 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
           </tr>
           <tr class="sum"><td class="name">소계</td><td></td><td class="num">8일</td><td class="num">4.9일</td><td class="why">끝낸 티켓만 보면 추정과 비슷함</td></tr>
 
-          <tr class="grp"><td colspan="5">② 처음부터 스프린트에 있었지만 추정이 없던 일</td></tr>
+          <tr class="grp"><td colspan="5">② 계획에 포함했지만 시간을 배정하지 않은 업무</td></tr>
           <tr>
             <td class="name"><a href="#">PROJ-090</a>고객 문의 대응 (상시)</td>
             <td class="bars"><div class="pair"><i class="e" style="width:0;border:0"></i><i class="a" style="width:48%"></i></div></td>
             <td class="num">없음</td><td class="num under">1.2일</td>
             <td class="why">상시 티켓이라 추정을 넣지 않았음</td>
           </tr>
-          <tr class="sum"><td class="name">소계</td><td></td><td class="num">0일</td><td class="num under">1.2일</td><td class="why">계획에 넣었다면 여유 0.5일을 이미 넘음</td></tr>
+          <tr class="sum"><td class="name">소계</td><td></td><td class="num">0일</td><td class="num under">1.2일</td><td class="why">고객 문의 대응에만 여유 시간보다 0.7일 더 사용</td></tr>
 
-          <tr class="grp"><td colspan="5">③ 스프린트 중간에 들어온 일 — 들어온 날 순</td></tr>
+          <tr class="grp"><td colspan="5">③ 스프린트 도중에 추가한 업무 (날짜순)</td></tr>
           <tr>
             <td class="name"><a href="#">PROJ-115</a>결제 대행사 장애 대응 <span class="tag">03/12 추가</span></td>
             <td class="bars"><div class="pair"><i class="e" style="width:0;border:0"></i><i class="a" style="width:60%"></i></div></td>
@@ -594,28 +594,28 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
             <td class="num">없음</td><td class="num under">0.9일</td>
             <td class="why">영업팀 요청</td>
           </tr>
-          <tr class="sum"><td class="name">소계</td><td></td><td class="num">0일</td><td class="num under">2.4일</td><td class="why">여유 0.5일의 다섯 배</td></tr>
+          <tr class="sum"><td class="name">소계</td><td></td><td class="num">0일</td><td class="num under">2.4일</td><td class="why">여유 시간보다 1.9일 더 사용</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="group">
-      <h3>어디서 어긋났나</h3>
+      <h3>계획과 차이가 난 이유</h3>
       <ul class="why-list">
-        <li><b>휴가를 빼지 않고 계획했습니다.</b> 일할 수 있는 날은 8.5일인데 8일을 계획해 처음부터 여유가 0.5일뿐이었습니다.</li>
-        <li><b>상시 티켓을 0일로 셌습니다.</b> 고객 문의 대응은 매 스프린트 들어오는 일인데 계획에서 빠졌습니다.</li>
-        <li><b>중간에 들어온 일이 여유를 넘었습니다.</b> 장애 대응과 요청 한 건이 2.4일입니다.</li>
+        <li><b>휴가를 고려하지 않았습니다.</b> 업무에 쓸 수 있는 8.5일 중 8일을 배정해 반나절만 남았습니다.</li>
+        <li><b>고객 문의에 대응할 시간을 따로 잡지 않았습니다.</b> 매번 들어오는 문의를 처리하는 데 이번에는 약 1.2일을 썼습니다.</li>
+        <li><b>장애 대응과 영업팀 요청에 약 2.4일을 썼습니다.</b> 남겨 둔 반나절보다 약 1.9일 더 걸렸습니다.</li>
       </ul>
     </div>
 
-    <p class="callout">같은 일이 반복되면 다음 스프린트도 넘칩니다. 「다음 스프린트」의 「추정대로 하면 어디까지 들어가나」에서 어디서 끊길지 볼 수 있습니다.</p>
+    <p class="callout">다음 스프린트에도 고객 문의와 추가 요청이 비슷하게 들어오면 계획한 작업에 약 4.4일을 쓸 수 있습니다.</p>
 
     <details class="more method-box">
-      <summary>실제 시간과 일할 수 있는 날을 구한 방법</summary>
+      <summary>작업 시간 추정 방법과 제외한 일정</summary>
       <ul class="done-list">
-        <li>작업 시간 기록이 없어서 실제 시간은 근사치입니다. 그날 PR 을 만들거나 머지했거나 상태를 옮기거나 코멘트를 단 티켓끼리 하루를 똑같이 나눴습니다</li>
-        <li>일할 수 있는 날은 캘린더에서 휴가 · 종일 행사를 하루, 2시간 넘게 이어진 회의를 반나절로 빼서 구했습니다. 데일리와 짧은 회의는 빼지 않았습니다</li>
-        <li>스프린트는 목요일 오후 3시부터 2주 뒤 목요일 오후 3시까지입니다. 경계 날 오전은 이전 스프린트로 칩니다</li>
+        <li>작업 시간을 따로 기록하지 않아 날짜별 활동 기록으로 추정했습니다. PR을 만들거나 머지한 티켓, 상태를 바꾸거나 댓글을 단 티켓에 그날 업무 시간을 똑같이 나눠 배정했습니다.</li>
+        <li>캘린더에서 휴가와 종일 행사는 하루씩, 2시간이 넘는 회의는 반나절씩 뺐습니다. 데일리와 짧은 회의는 빼지 않았습니다.</li>
+        <li>스프린트는 목요일 오후 3시부터 2주 뒤 목요일 오후 3시까지입니다. 새 스프린트가 시작되는 날 오전은 이전 스프린트에 포함합니다.</li>
       </ul>
     </details>
   </section>
@@ -625,13 +625,13 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
   <section aria-labelledby="highlight">
     <h2 id="highlight">결제 오류 알림 전후</h2>
     <div class="panel">
-      <p class="lede">결제 실패가 몰려도 고객 문의가 오기 전까지 몰랐습니다. 이제 5분 안에 팀이 압니다.</p>
+      <p class="lede">전에는 고객 문의를 받고서야 결제 오류를 알아챘습니다. 이제 결제가 연달아 실패하면 5분 안에 팀 채팅방에 알림이 옵니다.</p>
       <div class="tbl-wrap">
         <table class="ba">
           <thead><tr><th>무엇을</th><th>전</th><th class="after">후</th><th>확인한 방법</th></tr></thead>
           <tbody>
             <tr>
-              <td class="item">실패 감지<small>결제가 연달아 실패하면 누가 아는가</small></td>
+              <td class="item">결제 오류 확인 방법</td>
               <td class="before">고객 문의로 알게 됨</td>
               <td class="after">5분 안에 채팅방 알림. <b>반영</b></td>
               <td class="proof">시험 환경에서 실패 응답을 4번 보내 알림 도착 확인</td>
@@ -642,7 +642,7 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
       <div class="nums">
         <div><b>5분</b><span>실패부터 알림까지</span></div>
         <div><b>0</b><span>알림 없이 지나간 장애</span></div>
-        <div><b>3회</b><span>알림 기준 실패 횟수</span></div>
+        <div><b>3회 초과</b><span>5분 동안 결제가 실패한 횟수</span></div>
       </div>
     </div>
 
@@ -660,17 +660,17 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
 
   <!-- ───────────── 다음 스프린트 ───────────── -->
   <section aria-labelledby="plan">
-    <h2 id="plan">다음 스프린트 <span class="count">2026-25 · 03/19(목) 15:00 ~ 04/02(목) 15:00 · 티켓 7건 · 추정 9일 · 일할 수 있는 날 8일</span></h2>
-    <p class="goal">검색 개선 세 건을 마치고 주문 화면을 운영에 올립니다.</p>
+    <h2 id="plan">다음 스프린트 <span class="count">2026-25 · 03/19(목) 15:00 ~ 04/02(목) 15:00 · 티켓 7건 · 예상 소요 시간 9일 · 업무 가능 시간 8일</span></h2>
+    <p class="goal">검색 개선 세 건을 마치고 주문 화면을 운영 환경에 배포합니다.</p>
     <p class="note">검색 개선은 4월 첫 주 마케팅 행사 전에 끝나야 합니다.</p>
 
     <div class="group">
-      <h3>2주 동안 쓸 수 있는 시간</h3>
+      <h3>업무 가능 시간과 예상 소요 시간</h3>
       <div class="tiles">
         <div class="tile"><b>10</b><span>평일 (03/19 오후 ~ 04/02 오전)</span></div>
-        <div class="tile warn"><b>2</b><span>빠지는 날 — 워크숍 · 첫날 리뷰 회의 · 교육</span></div>
-        <div class="tile hi"><b>8</b><span>일할 수 있는 날</span></div>
-        <div class="tile warn"><b>9</b><span>티켓 7건 추정 합계</span></div>
+        <div class="tile warn"><b>2</b><span>워크숍 · 첫날 리뷰 회의 · 교육</span></div>
+        <div class="tile hi"><b>8</b><span>업무 가능 일수</span></div>
+        <div class="tile warn"><b>9</b><span>시간을 산정한 티켓 6건의 합계</span></div>
       </div>
 
       <!-- 날마다 일할 수 있는 몫(cap). 종일 행사는 event, 반나절은 half -->
@@ -716,8 +716,8 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
 
     <!-- 누적 막대: 너비 = 추정 ÷ 추정 합계 × 100, left = 앞까지 누적 ÷ 합계 × 100. 검은 선 = 일할 수 있는 날 ÷ 합계 × 100 -->
     <div class="group">
-      <h3>추정대로 하면 어디까지 들어가나</h3>
-      <p class="note">급한 순서로 쌓았습니다. 검은 선이 일할 수 있는 8일입니다. 지난번만큼 상시 일과 중간 유입(3.6일)이 생기면 티켓에 쓸 수 있는 시간은 약 4.4일입니다.</p>
+      <h3>우선순위별 예상 작업 범위</h3>
+      <p class="note">우선순위가 높은 티켓부터 나열했습니다. 검은 선은 업무에 쓸 수 있는 8일을 표시합니다. 지난번처럼 고객 문의와 추가 요청에 3.6일이 걸리면 계획한 업무에는 약 4.4일이 남습니다.</p>
       <div class="est-wrap">
         <table class="fit">
           <thead><tr><th>티켓</th><th>추정</th><th>누적</th><th>8일 중 위치</th></tr></thead>
@@ -728,20 +728,20 @@ table.est th, table.ba th, table.fit th { font-size: 13px; }
             <tr class="mark soft"><td colspan="4">지난번만큼 다른 일이 생기면 여기까지 (약 4.4일)</td></tr>
             <tr><td class="name"><a href="#">PROJ-122</a>주문 화면 운영 반영</td><td class="num">2일</td><td class="num">6일</td><td class="run"><div class="runbar"><i style="left:44.4%;width:22.2%"></i><span class="line" style="left:88.9%"></span></div></td></tr>
             <tr><td class="name"><a href="#">PROJ-123</a>주문 화면 성능</td><td class="num">2일</td><td class="num">8일</td><td class="run"><div class="runbar"><i style="left:66.7%;width:22.2%"></i><span class="line" style="left:88.9%"></span></div></td></tr>
-            <tr class="mark"><td colspan="4">일할 수 있는 8일 — 아래는 추정대로 해도 들어가지 않음</td></tr>
+            <tr class="mark"><td colspan="4">8일 기준 · 남은 작업은 일정 조정 필요</td></tr>
             <tr class="out"><td class="name"><a href="#">PROJ-124</a>환불 화면 정리</td><td class="num">1일</td><td class="num">9일</td><td class="run"><div class="runbar"><i style="left:88.9%;width:11.1%"></i><span class="line" style="left:88.9%"></span></div></td></tr>
             <tr class="out"><td class="name"><a href="#">PROJ-090</a>고객 문의 대응 (상시)</td><td class="num">없음</td><td class="num">—</td><td class="why">지난번 1.2일</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">추정만 보면 여섯 건 중 다섯 건이 들어갑니다. 지난번처럼 다른 일이 생기면 검색 개선 세 건까지가 현실적인 범위입니다.</p>
+      <p class="note">8일을 모두 쓰면 주문 화면 성능 개선까지 다섯 건을 마칠 수 있습니다. 지난번만큼 다른 업무가 생기면 검색 개선 세 건만 마칠 수 있을 것으로 예상합니다.</p>
     </div>
 
     <div class="group">
       <h3>스프린트가 끝났을 때</h3>
       <ul class="done-list">
-        <li>검색어 두 글자부터 자동완성 후보가 0.3초 안에 뜸</li>
-        <li>주문 화면이 운영에 반영되고 옛 화면 주소는 새 화면으로 이동함</li>
+        <li>검색어를 두 글자 이상 입력하면 0.3초 안에 자동완성 후보 표시</li>
+        <li>주문 화면 배포 후 기존 주소로 접속하면 새 화면으로 이동</li>
       </ul>
     </div>
 
