@@ -139,7 +139,7 @@ def check(path):
         nxt = next((h[0] for h in heads[1:]), len(lines) + 1)
         body = [l for l in lines[first:nxt - 1] if l.strip() and not l.lstrip().startswith(("|", ">", "<"))]
         if not body:
-            out.append(f"{first}행 첫 제목 아래 개요 단락이 없습니다 — 이 문서를 읽으면 무엇을 할 수 있는지 씁니다")
+            out.append(f"{first}행 첫 제목 아래 개요 단락이 없습니다 — 독자가 찾는 답이나 첫 단계가 바로 보이는지 확인합니다")
 
     # 효과적인 제목 쓰기
     for no, lv, t in heads:
@@ -239,6 +239,19 @@ def long_sentences(lines):
 
 # 자동으로 바꾸지 않는다. 원문에 계정명이나 주소가 있어도 행 번호만 출력한다.
 WORDING = [
+    (r"^\s*(?:[-*]\s+)?(?:\*\*|__)?(제안|요청|안내)(?:\*\*|__)?\s*[:：]\s*"
+     r"[^.!?]{1,90}\1(?:합니다|드립니다|드려요|해요)",
+     "겹친 안내", "제목과 문장 끝에 같은 말이 나오면 한 번만 남깁니다. 요청이나 제안의 뜻은 유지합니다."),
+    (r"(?:예시|예문)\s*\d+\s*쌍[^.?!]{0,45}(?:비교해|확인해|확인하|모아|담았|살펴)"
+     r"|(?:수정|변경|교정) 전후[^.?!]{0,25}(?:예시|예문)\s*\d+\s*쌍",
+     "비교 자료 소개", "공유글이라면 무엇이 어떻게 바뀌었는지 적습니다. 실험 표본과 지정된 단위는 그대로 둡니다."),
+    (r"(?:^|[.!?]\s+)(?:이 (?:글을|문서를) 읽으면 [^.!?]{1,75}(?:수 있습니다|됩니다)"
+     r"|이 (?:글|문서)에서(?:는)? [^.!?]{1,75}(?:안내|소개|설명)합니다"
+     r"|(?:현재까지 )?확인된 (?:사실|내용)은 다음과 같습니다)",
+     "반복 도입", "뒤의 문장이 같은 내용을 설명한다면 예고를 덜고 실제 상황이나 사용자가 할 일부터 씁니다."),
+    (r"(?:\d+|두|세|네)\s*(?:가지\s*)?축(?:을 중심으로|으로 (?:나누|나눠|나뉘|나눴|정리))"
+     r"|(?:협업|소통|업무|논의)의 틀을 (?:잡|마련)",
+     "추상적인 분류", "구분할 일이나 바뀐 절차를 이름으로 적습니다. 도표의 축과 실제 양식은 그대로 둡니다."),
     (r"(?:^|[.!?]\s+)(?:이|이번|다음)\s+절에서(?:는)?\s+[^.?!]{1,70}"
      r"(?:(?:살펴보|알아보|설명하|소개하|다루)(?:겠습니다|도록 하겠습니다)|살펴봅니다|알아봅니다|설명합니다|소개합니다|다룹니다)",
      "내용 예고", "바로 뒤에 같은 내용이 나오면 첫 단계나 결과부터 적습니다. 정식 번호와 참조는 유지합니다."),
@@ -249,7 +262,9 @@ WORDING = [
     (r"러너(?:를| 버전을) +(?:[^.?!]{0,18} +)?(?:올리|올려|올렸)"
      r"|(?:CI|빌드|프로세스|러너) *[가이] +(?:[^.?!]{0,20} +)?죽|빨간불만? +(?:띄우|표시)",
      "기술 동작", "버전 업데이트, 실행 실패, 프로세스 종료, 경고 표시 중 확인된 동작을 적습니다."),
-    (r"(?:추정|산정) +없이 +한 +일|(?:예상|추정)대로 +하면 +어디까지 +들어가|먼저 +할 +순서로 +쌓"
+    (r"(?:\d+\s*(?:주|개월|일)|한 달|이번 (?:주|달))[^.?!]{0,10}어디에 (?:시간을 )?썼나"
+     r"|일할 수 있(?:었)?던 \d+(?:\.\d+)?일(?: 기준|$)"
+     r"|(?:추정|산정) +없이 +한 +일|(?:예상|추정)대로 +하면 +어디까지 +들어가|먼저 +할 +순서로 +쌓"
      r"|(?:스프린트|계획) +전체[ /·]*들어감|바뀐 +것 +전후|동안 +끝낸 +날|^(?:#{1,6} +)?끝낸 +날$",
      "업무 제목과 지표", "우선순위, 예상 작업 범위, 완료일, 이월 건수처럼 독자가 확인할 내용을 제목과 값으로 구분합니다."),
     (r"설정 ?값 +파일 +이전|설계(?:해 +본)? +뒤 +하지 +않기로",
@@ -292,10 +307,28 @@ def subset_transition(text, previous):
     return False
 
 
+# 여러 집계 단위를 한 문장에 넣거나 앞뒤 문장으로 쪼갠 경우만 살핀다.
+# "전체 7개 · 개선 5개 · 악화 2개"처럼 따로 적은 집계는 제외한다.
+METRIC_TOTAL = re.compile(r"(?:지표|항목)\s*\d+\s*개|\d+\s*개(?:의)?\s*(?:지표|항목)")
+METRIC_CHANGE = re.compile(
+    r"\d+\s*개(?:가|는|만|에서)?\s*(?:좋아졌|좋아지|개선|나빠졌|나빠지|악화)"
+    r"[^.?!]{0,24}?\d+\s*개(?:가|는|만|에서)?\s*(?:(?:좋아|나빠)졌|(?:개선|악화)(?:됐|되었|했|하였))"
+)
+
+
+def metric_summary(text, previous):
+    for result in METRIC_CHANGE.finditer(text):
+        lead = text[:result.start()].strip() or previous
+        if METRIC_TOTAL.search(lead[-100:]):
+            return True
+    return False
+
+
 def wording_notes(numbered):
     """문맥에 따라 달라지는 표현을 규칙별로 모은다. 원문은 바꾸지 않는다."""
     groups = {name: set() for _, name, _ in WORDING}
     subset_rows = set()
+    metric_rows = set()
     concise = os.environ.get("KO_DOC_WRITE_STYLE") == "concise"
     previous = ""
     for no, line in numbered:
@@ -309,6 +342,8 @@ def wording_notes(numbered):
         line = re.sub(r"(`+)[^`]+\1", "`code`", line)
         line = re.sub(r"『[^』]*』|'[^']*'", " ", line)
         prose = re.sub(r"[*_]{2}", "", line).strip()
+        if metric_summary(prose, previous):
+            metric_rows.add(no)
         if subset_transition(prose, previous) or (concise and SUBSET.search(prose)):
             subset_rows.add(no)
         previous = prose
@@ -317,6 +352,7 @@ def wording_notes(numbered):
                 groups[name].add(no)
 
     notes = [(name, tip, groups[name]) for _, name, tip in WORDING]
+    notes.append(("지표 나열", "어떤 지표가 어떻게 달라졌는지 설명합니다. 총계가 필요하면 작업 수와 지표를 구분합니다.", metric_rows))
     notes.append(("전체와 일부", "비중을 보여 주려면 두 수치를 함께 쓰고 부탁이나 예외가 중요하면 그 내용부터 씁니다. 연결어만 바꾸지 않습니다.", subset_rows))
     return [
         f"표현 검토 · {name} ({', '.join(str(i) + '행' for i in sorted(rows)[:8])}"

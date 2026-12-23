@@ -197,6 +197,62 @@ class DocumentReview(unittest.TestCase):
             "<p>기록이 5건입니다.</p>\n<p>이 가운데 2건입니다.</p>", "html")
         self.assertIn("전체와 일부 (1행, 4행)", output)
 
+    def test_metric_summary_with_scope(self):
+        text = (
+            "작업 3건에서 잰 항목 6개 중 4개가 좋아졌고 2개가 나빠졌습니다.\n"
+            "지표 8개를 비교했습니다.\n"
+            "**7개는 개선되고** 1개는 악화됐습니다.\n"
+            "검사 항목 8개 중 7개에 답했습니다.\n"
+            "지표 8개 · 개선 7개 · 악화 1개\n"
+            "지표 8개를 비교했습니다.\n\n"
+            "3개는 좋아지고 1개는 나빠졌습니다.\n"
+            "“항목 6개 중 4개가 좋아졌고 2개가 나빠졌습니다.”\n"
+            "설문 자료는 질문과 답변 8쌍입니다.\n")
+        self.assertIn("지표 나열 (1행, 3행)", self.review(text))
+
+    def test_metric_summary_in_caption_and_note(self):
+        output = self.review(
+            "<figcaption>지표 8개 중 <b>7개가</b> 개선되고 1개는 악화됐습니다.</figcaption>\n"
+            "<p><small>항목 6개 중 4개가 좋아졌고 2개가 나빠졌습니다.</small></p>\n"
+            "<code>지표 6개 중 4개가 좋아졌고 2개가 나빠졌습니다.</code>", "html")
+        self.assertIn("지표 나열 (1행, 2행)", output)
+
+    def test_chart_label_and_examples(self):
+        text = (
+            "<h3>한 달을 어디에 썼나 <small>일할 수 있던 17일</small></h3>\n"
+            "<h3>업무별 소요 시간 <small>업무일 17일 기준</small></h3>\n"
+            "<p>문장 예시 5쌍을 확인해 보세요.</p>\n"
+            "<p>수정 전후 예문 5쌍입니다.</p>\n"
+            "<p>질문과 답변 5쌍으로 평가했습니다.</p>\n"
+            "<p>예문 5개를 원본과 비교해 보세요.</p>\n"
+            "<p>“수정 전후 예시 5쌍”</p>\n"
+            "<h3>업무 시간 <small>일할 수 있었던 8.5일 기준</small></h3>\n")
+        output = self.review(text, "html")
+        self.assertIn("업무 제목과 지표 (1행, 8행)", output)
+        self.assertIn("비교 자료 소개 (3행, 4행)", output)
+
+    def test_duplicate_label(self):
+        output = self.review(
+            "제안: 두 팀이 함께 시험해 볼 것을 제안합니다.\n"
+            "- **요청**: 신청서 검토를 요청드립니다.\n"
+            "안내: 점검은 오후 3시에 끝납니다.\n"
+            "제안: 초안을 검토한 뒤 결과를 안내합니다.\n"
+            "“요청: 설치를 요청드립니다.”\n")
+        self.assertIn("겹친 안내 (1행, 2행)", output)
+
+    def test_specific_introductions(self):
+        out = self.review(
+            "이 글에서는 회의 결과를 안내합니다.\n"
+            "현재까지 확인된 사실은 다음과 같습니다.\n"
+            "이 문서를 읽으면 로그인 방법을 알 수 있습니다.\n"
+            "개선안을 두 축으로 나눴습니다.\n"
+            "이 문서에서 말하는 시간은 모두 한국 표준시입니다.\n"
+            "가로축과 세로축의 단위는 같습니다.\n"
+            "반죽을 틀에 붓습니다.\n"
+            "> 협업의 틀을 마련했습니다.\n")
+        self.assertIn("반복 도입 (1행, 2행, 3행)", out)
+        self.assertIn("추상적인 분류 (4행)", out)
+
     def test_output_is_bounded(self):
         output = self.review("ExampleEmail 에 보냅니다.\n" * 10)
         self.assertIn("외 2곳", output)
