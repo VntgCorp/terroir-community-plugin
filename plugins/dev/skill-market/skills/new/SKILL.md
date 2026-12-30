@@ -188,7 +188,7 @@ claude plugin validate .
 ## 7. 올린다
 
 ```bash
-git checkout -b feat/<이름>
+git checkout -b feature/<이름>   # 티켓이 있으면 feature/<티켓 번호>-<이름>
 git add plugins/<분류>/<이름> .claude-plugin/marketplace.json .github/CODEOWNERS
 git commit -m "feat(<분류>): <이름> 추가"
 gh pr create
